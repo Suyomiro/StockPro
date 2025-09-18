@@ -1,0 +1,2216 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StockPro - Gestion de Stock</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'brown': {
+                            50: '#fdf8f6',
+                            100: '#f2e8e5',
+                            200: '#eaddd7',
+                            300: '#e0cfc5',
+                            400: '#d2bab0',
+                            500: '#bfa094',
+                            600: '#a18072',
+                            700: '#977669',
+                            800: '#846358',
+                            900: '#43302b',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .sidebar-item:hover {
+            background-color: #f2e8e5;
+        }
+        .sidebar-item.active {
+            background-color: #bfa094;
+            color: white;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Login Screen -->
+    <div id="loginScreen" class="min-h-screen bg-gradient-to-br from-brown-100 to-brown-200 flex items-center justify-center">
+        <div class="bg-white p-8 rounded-lg shadow-lg w-full max-w-md mx-4">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold text-brown-800 mb-2">StockPro</h1>
+                <p class="text-brown-600">Système de Gestion de Stock</p>
+            </div>
+            
+            <form id="loginForm" class="space-y-4">
+                <div>
+                    <label class="block text-brown-700 font-semibold mb-2">Nom d'utilisateur</label>
+                    <input type="text" id="loginUsername" required 
+                           class="w-full px-4 py-3 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500"
+                           placeholder="Entrez votre nom d'utilisateur">
+                </div>
+                
+                <div>
+                    <label class="block text-brown-700 font-semibold mb-2">Mot de passe</label>
+                    <input type="password" id="loginPassword" required 
+                           class="w-full px-4 py-3 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500"
+                           placeholder="Entrez votre mot de passe">
+                </div>
+                
+                <button type="submit" class="w-full bg-brown-600 text-white py-3 rounded-lg hover:bg-brown-700 font-semibold">
+                    Se connecter
+                </button>
+            </form>
+            
+            <div class="mt-6 p-4 bg-brown-50 rounded-lg">
+                <h3 class="font-semibold text-brown-800 mb-2">Identifiants de connexion :</h3>
+                <div class="text-center">
+                    <div class="text-lg font-medium text-brown-700">
+                        <span class="font-bold">Utilisateur:</span> admin
+                    </div>
+                    <div class="text-lg font-medium text-brown-700">
+                        <span class="font-bold">Mot de passe:</span> admin123
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="mainApp" class="hidden">
+        <!-- Header -->
+        <header class="bg-white shadow-sm border-b border-brown-200">
+            <div class="flex items-center justify-between px-4 lg:px-6 py-4">
+                <div class="flex items-center space-x-2 lg:space-x-4">
+                    <h1 class="text-lg lg:text-2xl font-bold text-brown-800">StockPro</h1>
+                    <span class="text-xs lg:text-sm text-brown-600 hidden sm:inline" id="connectionStatus">🟢 En ligne</span>
+                </div>
+                <div class="flex items-center space-x-2 lg:space-x-4">
+                    <span class="text-xs lg:text-sm text-brown-700 hidden sm:inline" id="currentUser">Admin</span>
+                    <button onclick="logout()" class="bg-brown-600 text-white px-3 lg:px-4 py-2 rounded-lg hover:bg-brown-700 text-xs lg:text-sm">
+                        Déconnexion
+                    </button>
+                </div>
+            </div>
+        </header>
+
+    <div class="flex flex-col lg:flex-row">
+        <!-- Mobile Menu Button -->
+        <div class="lg:hidden bg-white border-b border-brown-200 p-4">
+            <button onclick="toggleMobileMenu()" class="flex items-center space-x-2 text-brown-800">
+                <span id="menuIcon">☰</span>
+                <span>Menu</span>
+            </button>
+        </div>
+
+        <!-- Sidebar -->
+        <nav id="sidebar" class="fixed lg:relative inset-y-0 left-0 z-50 w-64 bg-white shadow-sm transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out lg:h-screen overflow-y-auto">
+            <!-- Mobile close button -->
+            <div class="lg:hidden flex justify-between items-center p-4 border-b border-brown-200">
+                <span class="text-lg font-semibold text-brown-800">Menu</span>
+                <button onclick="toggleMobileMenu()" class="text-brown-600">✕</button>
+            </div>
+            
+            <div class="p-4">
+                <ul class="space-y-2">
+                    <li><a href="#" onclick="showSection('dashboard')" class="sidebar-item active flex items-center p-3 rounded-lg text-sm lg:text-base">📊 <span class="ml-2">Dashboard</span></a></li>
+                    <li><a href="#" onclick="showSection('products')" class="sidebar-item flex items-center p-3 rounded-lg text-sm lg:text-base">📦 <span class="ml-2">Produits</span></a></li>
+                    <li><a href="#" onclick="showSection('stock')" class="sidebar-item flex items-center p-3 rounded-lg text-sm lg:text-base">📋 <span class="ml-2">Stock</span></a></li>
+                    <li><a href="#" onclick="showSection('suppliers')" class="sidebar-item flex items-center p-3 rounded-lg text-sm lg:text-base">🏢 <span class="ml-2">Fournisseurs</span></a></li>
+                    <li><a href="#" onclick="showSection('customers')" class="sidebar-item flex items-center p-3 rounded-lg text-sm lg:text-base">👥 <span class="ml-2">Clients</span></a></li>
+                    <li><a href="#" onclick="showSection('sales')" class="sidebar-item flex items-center p-3 rounded-lg text-sm lg:text-base">💰 <span class="ml-2">Ventes</span></a></li>
+                    <li><a href="#" onclick="showSection('purchases')" class="sidebar-item flex items-center p-3 rounded-lg text-sm lg:text-base">🛒 <span class="ml-2">Achats</span></a></li>
+                    <li><a href="#" onclick="showSection('reports')" class="sidebar-item flex items-center p-3 rounded-lg text-sm lg:text-base">📈 <span class="ml-2">Rapports</span></a></li>
+                    <li><a href="#" onclick="showSection('settings')" class="sidebar-item flex items-center p-3 rounded-lg text-sm lg:text-base">⚙️ <span class="ml-2">Paramètres</span></a></li>
+                </ul>
+            </div>
+        </nav>
+
+        <!-- Overlay for mobile -->
+        <div id="sidebarOverlay" class="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden hidden" onclick="toggleMobileMenu()"></div>
+
+        <!-- Main Content -->
+        <main class="flex-1 p-4 lg:p-6 min-h-screen lg:min-h-0">
+            <!-- Dashboard Section -->
+            <div id="dashboard" class="section">
+                <h2 class="text-3xl font-bold text-brown-800 mb-6">Dashboard</h2>
+                
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-6 mb-6 lg:mb-8">
+                    <div class="bg-white p-4 lg:p-6 rounded-lg shadow-sm border border-brown-200">
+                        <h3 class="text-sm lg:text-lg font-semibold text-brown-700">Produits Total</h3>
+                        <p class="text-xl lg:text-3xl font-bold text-brown-800" id="totalProducts">0</p>
+                    </div>
+                    <div class="bg-white p-4 lg:p-6 rounded-lg shadow-sm border border-brown-200">
+                        <h3 class="text-sm lg:text-lg font-semibold text-brown-700">Valeur Stock</h3>
+                        <p class="text-xl lg:text-3xl font-bold text-brown-800" id="stockValue">0 FCFA</p>
+                    </div>
+                    <div class="bg-white p-4 lg:p-6 rounded-lg shadow-sm border border-brown-200">
+                        <h3 class="text-sm lg:text-lg font-semibold text-brown-700">Ventes Aujourd'hui</h3>
+                        <p class="text-xl lg:text-3xl font-bold text-brown-800" id="todaySales">0 FCFA</p>
+                    </div>
+                    <div class="bg-white p-4 lg:p-6 rounded-lg shadow-sm border border-brown-200">
+                        <h3 class="text-sm lg:text-lg font-semibold text-brown-700">Alertes Stock</h3>
+                        <p class="text-xl lg:text-3xl font-bold text-red-600" id="stockAlerts">0</p>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-brown-200">
+                        <h3 class="text-lg font-semibold text-brown-700 mb-4">Ventes par Jour</h3>
+                        <canvas id="salesChart"></canvas>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-brown-200">
+                        <h3 class="text-lg font-semibold text-brown-700 mb-4">Top Produits</h3>
+                        <canvas id="productsChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Products Section -->
+            <div id="products" class="section hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-3xl font-bold text-brown-800">Gestion des Produits</h2>
+                    <button onclick="showAddProductModal()" class="bg-brown-600 text-white px-4 py-2 rounded-lg hover:bg-brown-700">
+                        + Ajouter Produit
+                    </button>
+                </div>
+
+                <!-- Search and Filter -->
+                <div class="bg-white p-4 rounded-lg shadow-sm border border-brown-200 mb-6">
+                    <div class="flex flex-wrap gap-4">
+                        <input type="text" id="productSearch" placeholder="Rechercher un produit..." 
+                               class="flex-1 min-w-64 px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                        <select id="categoryFilter" class="px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                            <option value="">Toutes catégories</option>
+                        </select>
+                        <button onclick="filterProducts()" class="bg-brown-600 text-white px-4 py-2 rounded-lg hover:bg-brown-700">
+                            Filtrer
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Products Table -->
+                <div class="bg-white rounded-lg shadow-sm border border-brown-200 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full min-w-full">
+                            <thead class="bg-brown-100">
+                                <tr>
+                                    <th class="px-3 lg:px-6 py-3 text-left text-brown-800 font-semibold text-xs lg:text-sm">Code</th>
+                                    <th class="px-3 lg:px-6 py-3 text-left text-brown-800 font-semibold text-xs lg:text-sm">Nom</th>
+                                    <th class="px-3 lg:px-6 py-3 text-left text-brown-800 font-semibold text-xs lg:text-sm hidden sm:table-cell">Catégorie</th>
+                                    <th class="px-3 lg:px-6 py-3 text-left text-brown-800 font-semibold text-xs lg:text-sm">Prix</th>
+                                    <th class="px-3 lg:px-6 py-3 text-left text-brown-800 font-semibold text-xs lg:text-sm">Stock</th>
+                                    <th class="px-3 lg:px-6 py-3 text-left text-brown-800 font-semibold text-xs lg:text-sm">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="productsTableBody">
+                                <!-- Products will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stock Section -->
+            <div id="stock" class="section hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-3xl font-bold text-brown-800">Gestion du Stock</h2>
+                    <div class="space-x-2">
+                        <button onclick="showStockMovementModal()" class="bg-brown-600 text-white px-4 py-2 rounded-lg hover:bg-brown-700">
+                            + Mouvement Stock
+                        </button>
+                        <button onclick="showInventoryModal()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
+                            📋 Inventaire
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stock Movements -->
+                <div class="bg-white rounded-lg shadow-sm border border-brown-200 overflow-hidden">
+                    <div class="px-6 py-4 bg-brown-100">
+                        <h3 class="text-lg font-semibold text-brown-800">Mouvements de Stock</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-brown-800 font-semibold">Date</th>
+                                    <th class="px-6 py-3 text-left text-brown-800 font-semibold">Produit</th>
+                                    <th class="px-6 py-3 text-left text-brown-800 font-semibold">Type</th>
+                                    <th class="px-6 py-3 text-left text-brown-800 font-semibold">Quantité</th>
+                                    <th class="px-6 py-3 text-left text-brown-800 font-semibold">Référence</th>
+                                </tr>
+                            </thead>
+                            <tbody id="stockMovementsTableBody">
+                                <!-- Stock movements will be loaded here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Suppliers Section -->
+            <div id="suppliers" class="section hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-3xl font-bold text-brown-800">Gestion des Fournisseurs</h2>
+                    <button onclick="showAddSupplierModal()" class="bg-brown-600 text-white px-4 py-2 rounded-lg hover:bg-brown-700">
+                        + Ajouter Fournisseur
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-lg shadow-sm border border-brown-200 overflow-hidden">
+                    <table class="w-full">
+                        <thead class="bg-brown-100">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-brown-800 font-semibold">Nom</th>
+                                <th class="px-6 py-3 text-left text-brown-800 font-semibold">Contact</th>
+                                <th class="px-6 py-3 text-left text-brown-800 font-semibold">Email</th>
+                                <th class="px-6 py-3 text-left text-brown-800 font-semibold">Téléphone</th>
+                                <th class="px-6 py-3 text-left text-brown-800 font-semibold">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="suppliersTableBody">
+                            <!-- Suppliers will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Customers Section -->
+            <div id="customers" class="section hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-3xl font-bold text-brown-800">Gestion des Clients</h2>
+                    <button onclick="showAddCustomerModal()" class="bg-brown-600 text-white px-4 py-2 rounded-lg hover:bg-brown-700">
+                        + Ajouter Client
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-lg shadow-sm border border-brown-200 overflow-hidden">
+                    <table class="w-full">
+                        <thead class="bg-brown-100">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-brown-800 font-semibold">Nom</th>
+                                <th class="px-6 py-3 text-left text-brown-800 font-semibold">Email</th>
+                                <th class="px-6 py-3 text-left text-brown-800 font-semibold">Téléphone</th>
+                                <th class="px-6 py-3 text-left text-brown-800 font-semibold">Adresse</th>
+                                <th class="px-6 py-3 text-left text-brown-800 font-semibold">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="customersTableBody">
+                            <!-- Customers will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Sales Section -->
+            <div id="sales" class="section hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-3xl font-bold text-brown-800">Gestion des Ventes</h2>
+                    <button onclick="showAddSaleModal()" class="bg-brown-600 text-white px-4 py-2 rounded-lg hover:bg-brown-700">
+                        + Nouvelle Vente
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-lg shadow-sm border border-brown-200 overflow-hidden">
+                    <table class="w-full">
+                        <thead class="bg-brown-100">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-brown-800 font-semibold">Date</th>
+                                <th class="px-6 py-3 text-left text-brown-800 font-semibold">Client</th>
+                                <th class="px-6 py-3 text-left text-brown-800 font-semibold">Produits</th>
+                                <th class="px-6 py-3 text-left text-brown-800 font-semibold">Total</th>
+                                <th class="px-6 py-3 text-left text-brown-800 font-semibold">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="salesTableBody">
+                            <!-- Sales will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Purchases Section -->
+            <div id="purchases" class="section hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-3xl font-bold text-brown-800">Gestion des Achats</h2>
+                    <button onclick="showAddPurchaseModal()" class="bg-brown-600 text-white px-4 py-2 rounded-lg hover:bg-brown-700">
+                        + Nouvel Achat
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-lg shadow-sm border border-brown-200 overflow-hidden">
+                    <table class="w-full">
+                        <thead class="bg-brown-100">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-brown-800 font-semibold">Date</th>
+                                <th class="px-6 py-3 text-left text-brown-800 font-semibold">Fournisseur</th>
+                                <th class="px-6 py-3 text-left text-brown-800 font-semibold">Produits</th>
+                                <th class="px-6 py-3 text-left text-brown-800 font-semibold">Total</th>
+                                <th class="px-6 py-3 text-left text-brown-800 font-semibold">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="purchasesTableBody">
+                            <!-- Purchases will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Reports Section -->
+            <div id="reports" class="section hidden">
+                <h2 class="text-3xl font-bold text-brown-800 mb-6">Rapports et Statistiques</h2>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-brown-200">
+                        <h3 class="text-lg font-semibold text-brown-700 mb-4">Période d'analyse</h3>
+                        <div class="space-y-4">
+                            <div class="flex gap-4">
+                                <input type="date" id="reportStartDate" class="px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                                <input type="date" id="reportEndDate" class="px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                            </div>
+                            <button onclick="generateReport()" class="bg-brown-600 text-white px-4 py-2 rounded-lg hover:bg-brown-700">
+                                Générer Rapport
+                            </button>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-brown-200">
+                        <h3 class="text-lg font-semibold text-brown-700 mb-4">Export</h3>
+                        <div class="space-y-2">
+                            <button onclick="exportToPDF()" class="w-full bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700">
+                                📄 Export PDF
+                            </button>
+                            <button onclick="exportToExcel()" class="w-full bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
+                                📊 Export Excel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="reportResults" class="bg-white p-6 rounded-lg shadow-sm border border-brown-200">
+                    <h3 class="text-lg font-semibold text-brown-700 mb-4">Résultats du Rapport</h3>
+                    <p class="text-brown-600">Sélectionnez une période et cliquez sur "Générer Rapport" pour voir les statistiques.</p>
+                </div>
+            </div>
+
+            <!-- Settings Section -->
+            <div id="settings" class="section hidden">
+                <h2 class="text-3xl font-bold text-brown-800 mb-6">Paramètres</h2>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-brown-200">
+                        <h3 class="text-lg font-semibold text-brown-700 mb-4">Notifications</h3>
+                        <div class="space-y-4">
+                            <label class="flex items-center">
+                                <input type="checkbox" id="stockAlertsEnabled" checked class="mr-2">
+                                <span>Alertes de stock bas</span>
+                            </label>
+                            <div class="flex items-center space-x-2">
+                                <label>Seuil d'alerte:</label>
+                                <input type="number" id="stockThreshold" value="10" min="1" class="px-3 py-1 border border-brown-300 rounded w-20">
+                            </div>
+                            <button onclick="saveNotificationSettings()" class="bg-brown-600 text-white px-4 py-2 rounded-lg hover:bg-brown-700">
+                                Sauvegarder
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-lg shadow-sm border border-brown-200">
+                        <h3 class="text-lg font-semibold text-brown-700 mb-4">Données</h3>
+                        <div class="space-y-2">
+                            <button onclick="backupData()" class="w-full bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+                                💾 Sauvegarder les données
+                            </button>
+                            <button onclick="importData()" class="w-full bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">
+                                📥 Importer des données
+                            </button>
+                            <button onclick="clearAllData()" class="w-full bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700">
+                                🗑️ Effacer toutes les données
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Add Product Modal -->
+    <div id="addProductModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white p-4 lg:p-6 rounded-lg w-full max-w-md mx-auto max-h-screen overflow-y-auto">
+            <h3 class="text-xl font-bold text-brown-800 mb-4">Ajouter un Produit</h3>
+            <form id="addProductForm" class="space-y-4">
+                <input type="text" id="productCode" placeholder="Code produit" required class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                <input type="text" id="productName" placeholder="Nom du produit" required class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                <input type="text" id="productCategory" placeholder="Catégorie" required class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                <input type="number" id="productPrice" placeholder="Prix" step="0.01" required class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                <input type="number" id="productStock" placeholder="Stock initial" required class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                <input type="text" id="productUnit" placeholder="Unité (pcs, kg, etc.)" required class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                <div class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2">
+                    <button type="submit" class="flex-1 bg-brown-600 text-white py-3 sm:py-2 rounded-lg hover:bg-brown-700 text-sm lg:text-base">Ajouter</button>
+                    <button type="button" onclick="closeModal('addProductModal')" class="flex-1 bg-gray-500 text-white py-3 sm:py-2 rounded-lg hover:bg-gray-600 text-sm lg:text-base">Annuler</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Supplier Modal -->
+    <div id="addSupplierModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white p-6 rounded-lg w-full max-w-md mx-4">
+            <h3 class="text-xl font-bold text-brown-800 mb-4">Ajouter un Fournisseur</h3>
+            <form id="addSupplierForm" class="space-y-4">
+                <input type="text" id="supplierName" placeholder="Nom du fournisseur" required class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                <input type="text" id="supplierContact" placeholder="Personne de contact" class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                <input type="email" id="supplierEmail" placeholder="Email" class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                <input type="tel" id="supplierPhone" placeholder="Téléphone" class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                <textarea id="supplierAddress" placeholder="Adresse" class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500"></textarea>
+                <div class="flex space-x-2">
+                    <button type="submit" class="flex-1 bg-brown-600 text-white py-2 rounded-lg hover:bg-brown-700">Ajouter</button>
+                    <button type="button" onclick="closeModal('addSupplierModal')" class="flex-1 bg-gray-500 text-white py-2 rounded-lg hover:bg-gray-600">Annuler</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Customer Modal -->
+    <div id="addCustomerModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white p-6 rounded-lg w-full max-w-md mx-4">
+            <h3 class="text-xl font-bold text-brown-800 mb-4">Ajouter un Client</h3>
+            <form id="addCustomerForm" class="space-y-4">
+                <input type="text" id="customerName" placeholder="Nom du client" required class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                <input type="email" id="customerEmail" placeholder="Email" class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                <input type="tel" id="customerPhone" placeholder="Téléphone" class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                <textarea id="customerAddress" placeholder="Adresse" class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500"></textarea>
+                <div class="flex space-x-2">
+                    <button type="submit" class="flex-1 bg-brown-600 text-white py-2 rounded-lg hover:bg-brown-700">Ajouter</button>
+                    <button type="button" onclick="closeModal('addCustomerModal')" class="flex-1 bg-gray-500 text-white py-2 rounded-lg hover:bg-gray-600">Annuler</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Stock Movement Modal -->
+    <div id="stockMovementModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white p-6 rounded-lg w-full max-w-md mx-4">
+            <h3 class="text-xl font-bold text-brown-800 mb-4">Mouvement de Stock</h3>
+            <form id="stockMovementForm" class="space-y-4">
+                <select id="movementProduct" required class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                    <option value="">Sélectionner un produit</option>
+                </select>
+                <select id="movementType" required class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                    <option value="">Type de mouvement</option>
+                    <option value="in">Entrée</option>
+                    <option value="out">Sortie</option>
+                </select>
+                <input type="number" id="movementQuantity" placeholder="Quantité" required class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                <input type="text" id="movementReference" placeholder="Référence (optionnel)" class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                <div class="flex space-x-2">
+                    <button type="submit" class="flex-1 bg-brown-600 text-white py-2 rounded-lg hover:bg-brown-700">Enregistrer</button>
+                    <button type="button" onclick="closeModal('stockMovementModal')" class="flex-1 bg-gray-500 text-white py-2 rounded-lg hover:bg-gray-600">Annuler</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Sale Modal -->
+    <div id="addSaleModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white p-6 rounded-lg w-full max-w-lg mx-4">
+            <h3 class="text-xl font-bold text-brown-800 mb-4">Nouvelle Vente</h3>
+            <form id="addSaleForm" class="space-y-4">
+                <select id="saleCustomer" required class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                    <option value="">Sélectionner un client</option>
+                </select>
+                <div id="saleItems" class="space-y-2">
+                    <div class="sale-item flex space-x-2">
+                        <select class="flex-1 px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500" name="product" required>
+                            <option value="">Produit</option>
+                        </select>
+                        <input type="number" name="quantity" placeholder="Qté" min="1" required class="w-20 px-2 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                        <button type="button" onclick="removeSaleItem(this)" class="bg-red-500 text-white px-2 py-2 rounded-lg hover:bg-red-600">×</button>
+                    </div>
+                </div>
+                <button type="button" onclick="addSaleItem()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">+ Ajouter Produit</button>
+                <div class="flex space-x-2">
+                    <button type="submit" class="flex-1 bg-brown-600 text-white py-2 rounded-lg hover:bg-brown-700">Enregistrer Vente</button>
+                    <button type="button" onclick="closeModal('addSaleModal')" class="flex-1 bg-gray-500 text-white py-2 rounded-lg hover:bg-gray-600">Annuler</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Purchase Modal -->
+    <div id="addPurchaseModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white p-6 rounded-lg w-full max-w-lg mx-4">
+            <h3 class="text-xl font-bold text-brown-800 mb-4">Nouvel Achat</h3>
+            <form id="addPurchaseForm" class="space-y-4">
+                <select id="purchaseSupplier" required class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                    <option value="">Sélectionner un fournisseur</option>
+                </select>
+                <div id="purchaseItems" class="space-y-2">
+                    <div class="purchase-item flex space-x-2">
+                        <select class="flex-1 px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500" name="product" required>
+                            <option value="">Produit</option>
+                        </select>
+                        <input type="number" name="quantity" placeholder="Qté" min="1" required class="w-20 px-2 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                        <input type="number" name="price" placeholder="Prix" step="0.01" required class="w-24 px-2 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                        <button type="button" onclick="removePurchaseItem(this)" class="bg-red-500 text-white px-2 py-2 rounded-lg hover:bg-red-600">×</button>
+                    </div>
+                </div>
+                <button type="button" onclick="addPurchaseItem()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700">+ Ajouter Produit</button>
+                <div class="flex space-x-2">
+                    <button type="submit" class="flex-1 bg-brown-600 text-white py-2 rounded-lg hover:bg-brown-700">Enregistrer Achat</button>
+                    <button type="button" onclick="closeModal('addPurchaseModal')" class="flex-1 bg-gray-500 text-white py-2 rounded-lg hover:bg-gray-600">Annuler</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Inventory Modal -->
+    <div id="inventoryModal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white p-6 rounded-lg w-full max-w-md mx-4">
+            <h3 class="text-xl font-bold text-brown-800 mb-4">Ajustement Inventaire</h3>
+            <form id="inventoryForm" class="space-y-4">
+                <select id="inventoryProduct" required class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                    <option value="">Sélectionner un produit</option>
+                </select>
+                <div class="flex space-x-2">
+                    <div class="flex-1">
+                        <label class="block text-sm text-brown-700 mb-1">Stock actuel</label>
+                        <input type="number" id="currentStock" readonly class="w-full px-4 py-2 border border-brown-300 rounded-lg bg-gray-100">
+                    </div>
+                    <div class="flex-1">
+                        <label class="block text-sm text-brown-700 mb-1">Nouveau stock</label>
+                        <input type="number" id="newStock" required class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                    </div>
+                </div>
+                <textarea id="inventoryReason" placeholder="Raison de l'ajustement" class="w-full px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500"></textarea>
+                <div class="flex space-x-2">
+                    <button type="submit" class="flex-1 bg-brown-600 text-white py-2 rounded-lg hover:bg-brown-700">Ajuster</button>
+                    <button type="button" onclick="closeModal('inventoryModal')" class="flex-1 bg-gray-500 text-white py-2 rounded-lg hover:bg-gray-600">Annuler</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let db;
+        let salesChart, productsChart;
+        let currentUser = null;
+        let isLoggedIn = false;
+
+        // User account (in a real app, this would be in a secure database)
+        const user = {
+            username: 'admin',
+            password: 'admin123',
+            name: 'Utilisateur'
+        };
+
+        // Initialize IndexedDB
+        function initDB() {
+            const request = indexedDB.open('StockProDB', 1);
+            
+            request.onerror = function(event) {
+                console.error('Database error:', event.target.error);
+            };
+            
+            request.onsuccess = function(event) {
+                db = event.target.result;
+                loadAllData();
+            };
+            
+            request.onupgradeneeded = function(event) {
+                db = event.target.result;
+                
+                // Create object stores
+                const stores = ['products', 'suppliers', 'customers', 'sales', 'purchases', 'stockMovements', 'settings'];
+                
+                stores.forEach(storeName => {
+                    if (!db.objectStoreNames.contains(storeName)) {
+                        const store = db.createObjectStore(storeName, { keyPath: 'id', autoIncrement: true });
+                        
+                        // Add indexes based on store type
+                        if (storeName === 'products') {
+                            store.createIndex('code', 'code', { unique: true });
+                            store.createIndex('category', 'category', { unique: false });
+                        } else if (storeName === 'stockMovements') {
+                            store.createIndex('productId', 'productId', { unique: false });
+                            store.createIndex('date', 'date', { unique: false });
+                        }
+                    }
+                });
+            };
+        }
+
+        // Database operations
+        function addToStore(storeName, data) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([storeName], 'readwrite');
+                const store = transaction.objectStore(storeName);
+                const request = store.add(data);
+                
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        function getAllFromStore(storeName) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([storeName], 'readonly');
+                const store = transaction.objectStore(storeName);
+                const request = store.getAll();
+                
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        function updateInStore(storeName, data) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([storeName], 'readwrite');
+                const store = transaction.objectStore(storeName);
+                const request = store.put(data);
+                
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        function deleteFromStore(storeName, id) {
+            return new Promise((resolve, reject) => {
+                const transaction = db.transaction([storeName], 'readwrite');
+                const store = transaction.objectStore(storeName);
+                const request = store.delete(id);
+                
+                request.onsuccess = () => resolve();
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        // Mobile menu functions
+        function toggleMobileMenu() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            const menuIcon = document.getElementById('menuIcon');
+            
+            if (sidebar.classList.contains('-translate-x-full')) {
+                // Open menu
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+                menuIcon.textContent = '✕';
+            } else {
+                // Close menu
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('hidden');
+                menuIcon.textContent = '☰';
+            }
+        }
+
+        // Navigation
+        function showSection(sectionName) {
+            // Hide all sections
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.add('hidden');
+            });
+            
+            // Show selected section
+            document.getElementById(sectionName).classList.remove('hidden');
+            
+            // Update sidebar
+            document.querySelectorAll('.sidebar-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            // Close mobile menu after selection
+            if (window.innerWidth < 1024) {
+                toggleMobileMenu();
+            }
+            
+            // Load section-specific data
+            if (sectionName === 'dashboard') {
+                updateDashboard();
+            } else if (sectionName === 'products') {
+                loadProducts();
+            } else if (sectionName === 'stock') {
+                loadStockMovements();
+            } else if (sectionName === 'suppliers') {
+                loadSuppliers();
+            } else if (sectionName === 'customers') {
+                loadCustomers();
+            } else if (sectionName === 'sales') {
+                loadSales();
+            } else if (sectionName === 'purchases') {
+                loadPurchases();
+            }
+        }
+
+        // Modal functions
+        function showAddProductModal() {
+            document.getElementById('addProductModal').classList.remove('hidden');
+        }
+
+        function showAddSupplierModal() {
+            document.getElementById('addSupplierModal').classList.remove('hidden');
+        }
+
+        function showAddCustomerModal() {
+            document.getElementById('addCustomerModal').classList.remove('hidden');
+        }
+
+        function showStockMovementModal() {
+            loadProductsInSelect('movementProduct');
+            document.getElementById('stockMovementModal').classList.remove('hidden');
+        }
+
+        function showAddSaleModal() {
+            loadCustomersInSelect('saleCustomer');
+            loadProductsInSaleItems();
+            document.getElementById('addSaleModal').classList.remove('hidden');
+        }
+
+        function showAddPurchaseModal() {
+            loadSuppliersInSelect('purchaseSupplier');
+            loadProductsInPurchaseItems();
+            document.getElementById('addPurchaseModal').classList.remove('hidden');
+        }
+
+        function showInventoryModal() {
+            loadProductsInSelect('inventoryProduct');
+            document.getElementById('inventoryModal').classList.remove('hidden');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        // Product management
+        async function loadProducts() {
+            try {
+                const products = await getAllFromStore('products');
+                const tbody = document.getElementById('productsTableBody');
+                tbody.innerHTML = '';
+                
+                products.forEach(product => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b border-brown-100';
+                    row.innerHTML = `
+                        <td class="px-3 lg:px-6 py-4 text-xs lg:text-sm">${product.code}</td>
+                        <td class="px-3 lg:px-6 py-4 text-xs lg:text-sm">${product.name}</td>
+                        <td class="px-3 lg:px-6 py-4 text-xs lg:text-sm hidden sm:table-cell">${product.category}</td>
+                        <td class="px-3 lg:px-6 py-4 text-xs lg:text-sm">${product.price} FCFA</td>
+                        <td class="px-3 lg:px-6 py-4 text-xs lg:text-sm ${product.stock < 10 ? 'text-red-600 font-bold' : ''}">${product.stock} ${product.unit}</td>
+                        <td class="px-3 lg:px-6 py-4">
+                            <div class="flex flex-col sm:flex-row space-y-1 sm:space-y-0 sm:space-x-1">
+                                <button onclick="editProduct(${product.id})" class="bg-blue-500 text-white px-2 py-1 rounded text-xs hover:bg-blue-600">Modifier</button>
+                                <button onclick="deleteProduct(${product.id})" class="bg-red-500 text-white px-2 py-1 rounded text-xs hover:bg-red-600">Supprimer</button>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+                
+                // Update category filter
+                const categories = [...new Set(products.map(p => p.category))];
+                const categoryFilter = document.getElementById('categoryFilter');
+                categoryFilter.innerHTML = '<option value="">Toutes catégories</option>';
+                categories.forEach(category => {
+                    const option = document.createElement('option');
+                    option.value = category;
+                    option.textContent = category;
+                    categoryFilter.appendChild(option);
+                });
+                
+            } catch (error) {
+                console.error('Error loading products:', error);
+            }
+        }
+
+        async function addProduct(event) {
+            event.preventDefault();
+            
+            const productData = {
+                code: document.getElementById('productCode').value,
+                name: document.getElementById('productName').value,
+                category: document.getElementById('productCategory').value,
+                price: parseFloat(document.getElementById('productPrice').value),
+                stock: parseInt(document.getElementById('productStock').value),
+                unit: document.getElementById('productUnit').value,
+                createdAt: new Date().toISOString()
+            };
+            
+            try {
+                await addToStore('products', productData);
+                
+                // Add initial stock movement
+                await addToStore('stockMovements', {
+                    productId: productData.id,
+                    productName: productData.name,
+                    type: 'in',
+                    quantity: productData.stock,
+                    reference: 'Stock initial',
+                    date: new Date().toISOString(),
+                    user: currentUser
+                });
+                
+                closeModal('addProductModal');
+                document.getElementById('addProductForm').reset();
+                loadProducts();
+                updateDashboard();
+                showNotification('Produit ajouté avec succès!', 'success');
+            } catch (error) {
+                console.error('Error adding product:', error);
+                showNotification('Erreur lors de l\'ajout du produit', 'error');
+            }
+        }
+
+        async function deleteProduct(id) {
+            if (confirm('Êtes-vous sûr de vouloir supprimer ce produit?')) {
+                try {
+                    await deleteFromStore('products', id);
+                    loadProducts();
+                    updateDashboard();
+                    showNotification('Produit supprimé avec succès!', 'success');
+                } catch (error) {
+                    console.error('Error deleting product:', error);
+                    showNotification('Erreur lors de la suppression', 'error');
+                }
+            }
+        }
+
+        function filterProducts() {
+            const searchTerm = document.getElementById('productSearch').value.toLowerCase();
+            const categoryFilter = document.getElementById('categoryFilter').value;
+            const rows = document.querySelectorAll('#productsTableBody tr');
+            
+            rows.forEach(row => {
+                const name = row.cells[1].textContent.toLowerCase();
+                const category = row.cells[2].textContent;
+                
+                const matchesSearch = name.includes(searchTerm);
+                const matchesCategory = !categoryFilter || category === categoryFilter;
+                
+                row.style.display = matchesSearch && matchesCategory ? '' : 'none';
+            });
+        }
+
+        // Stock management
+        async function loadStockMovements() {
+            try {
+                const movements = await getAllFromStore('stockMovements');
+                const tbody = document.getElementById('stockMovementsTableBody');
+                tbody.innerHTML = '';
+                
+                movements.sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 50).forEach(movement => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b border-brown-100';
+                    row.innerHTML = `
+                        <td class="px-6 py-4">${new Date(movement.date).toLocaleDateString('fr-FR')}</td>
+                        <td class="px-6 py-4">${movement.productName}</td>
+                        <td class="px-6 py-4">
+                            <span class="px-2 py-1 rounded text-sm ${movement.type === 'in' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                                ${movement.type === 'in' ? 'Entrée' : 'Sortie'}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4">${movement.quantity}</td>
+                        <td class="px-6 py-4">${movement.reference || '-'}</td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (error) {
+                console.error('Error loading stock movements:', error);
+            }
+        }
+
+        async function addStockMovement(event) {
+            event.preventDefault();
+            
+            const productId = parseInt(document.getElementById('movementProduct').value);
+            const type = document.getElementById('movementType').value;
+            const quantity = parseInt(document.getElementById('movementQuantity').value);
+            const reference = document.getElementById('movementReference').value;
+            
+            try {
+                // Get product info
+                const products = await getAllFromStore('products');
+                const product = products.find(p => p.id === productId);
+                
+                if (!product) {
+                    showNotification('Produit non trouvé', 'error');
+                    return;
+                }
+                
+                // Update product stock
+                if (type === 'in') {
+                    product.stock += quantity;
+                } else {
+                    if (product.stock < quantity) {
+                        showNotification('Stock insuffisant', 'error');
+                        return;
+                    }
+                    product.stock -= quantity;
+                }
+                
+                await updateInStore('products', product);
+                
+                // Add movement record
+                await addToStore('stockMovements', {
+                    productId: productId,
+                    productName: product.name,
+                    type: type,
+                    quantity: quantity,
+                    reference: reference,
+                    date: new Date().toISOString(),
+                    user: currentUser
+                });
+                
+                closeModal('stockMovementModal');
+                document.getElementById('stockMovementForm').reset();
+                loadStockMovements();
+                loadProducts();
+                updateDashboard();
+                checkStockAlerts();
+                showNotification('Mouvement de stock enregistré!', 'success');
+            } catch (error) {
+                console.error('Error adding stock movement:', error);
+                showNotification('Erreur lors de l\'enregistrement', 'error');
+            }
+        }
+
+        // Supplier management
+        async function loadSuppliers() {
+            try {
+                const suppliers = await getAllFromStore('suppliers');
+                const tbody = document.getElementById('suppliersTableBody');
+                tbody.innerHTML = '';
+                
+                suppliers.forEach(supplier => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b border-brown-100';
+                    row.innerHTML = `
+                        <td class="px-6 py-4">${supplier.name}</td>
+                        <td class="px-6 py-4">${supplier.contact || '-'}</td>
+                        <td class="px-6 py-4">${supplier.email || '-'}</td>
+                        <td class="px-6 py-4">${supplier.phone || '-'}</td>
+                        <td class="px-6 py-4">
+                            <button onclick="editSupplier(${supplier.id})" class="bg-blue-500 text-white px-2 py-1 rounded mr-2 hover:bg-blue-600">Modifier</button>
+                            <button onclick="deleteSupplier(${supplier.id})" class="bg-red-500 text-white px-2 py-1 rounded hover:bg-red-600">Supprimer</button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (error) {
+                console.error('Error loading suppliers:', error);
+            }
+        }
+
+        async function addSupplier(event) {
+            event.preventDefault();
+            
+            const supplierData = {
+                name: document.getElementById('supplierName').value,
+                contact: document.getElementById('supplierContact').value,
+                email: document.getElementById('supplierEmail').value,
+                phone: document.getElementById('supplierPhone').value,
+                address: document.getElementById('supplierAddress').value,
+                createdAt: new Date().toISOString()
+            };
+            
+            try {
+                await addToStore('suppliers', supplierData);
+                closeModal('addSupplierModal');
+                document.getElementById('addSupplierForm').reset();
+                loadSuppliers();
+                showNotification('Fournisseur ajouté avec succès!', 'success');
+            } catch (error) {
+                console.error('Error adding supplier:', error);
+                showNotification('Erreur lors de l\'ajout du fournisseur', 'error');
+            }
+        }
+
+        async function deleteSupplier(id) {
+            if (confirm('Êtes-vous sûr de vouloir supprimer ce fournisseur?')) {
+                try {
+                    await deleteFromStore('suppliers', id);
+                    loadSuppliers();
+                    showNotification('Fournisseur supprimé avec succès!', 'success');
+                } catch (error) {
+                    console.error('Error deleting supplier:', error);
+                    showNotification('Erreur lors de la suppression', 'error');
+                }
+            }
+        }
+
+        // Customer management
+        async function loadCustomers() {
+            try {
+                const customers = await getAllFromStore('customers');
+                const tbody = document.getElementById('customersTableBody');
+                tbody.innerHTML = '';
+                
+                customers.forEach(customer => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b border-brown-100';
+                    row.innerHTML = `
+                        <td class="px-6 py-4">${customer.name}</td>
+                        <td class="px-6 py-4">${customer.email || '-'}</td>
+                        <td class="px-6 py-4">${customer.phone || '-'}</td>
+                        <td class="px-6 py-4">${customer.address || '-'}</td>
+                        <td class="px-6 py-4">
+                            <button onclick="editCustomer(${customer.id})" class="bg-blue-500 text-white px-2 py-1 rounded mr-2 hover:bg-blue-600">Modifier</button>
+                            <button onclick="deleteCustomer(${customer.id})" class="bg-red-500 text-white px-2 py-1 rounded hover:bg-red-600">Supprimer</button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (error) {
+                console.error('Error loading customers:', error);
+            }
+        }
+
+        async function addCustomer(event) {
+            event.preventDefault();
+            
+            const customerData = {
+                name: document.getElementById('customerName').value,
+                email: document.getElementById('customerEmail').value,
+                phone: document.getElementById('customerPhone').value,
+                address: document.getElementById('customerAddress').value,
+                createdAt: new Date().toISOString()
+            };
+            
+            try {
+                await addToStore('customers', customerData);
+                closeModal('addCustomerModal');
+                document.getElementById('addCustomerForm').reset();
+                loadCustomers();
+                showNotification('Client ajouté avec succès!', 'success');
+            } catch (error) {
+                console.error('Error adding customer:', error);
+                showNotification('Erreur lors de l\'ajout du client', 'error');
+            }
+        }
+
+        async function deleteCustomer(id) {
+            if (confirm('Êtes-vous sûr de vouloir supprimer ce client?')) {
+                try {
+                    await deleteFromStore('customers', id);
+                    loadCustomers();
+                    showNotification('Client supprimé avec succès!', 'success');
+                } catch (error) {
+                    console.error('Error deleting customer:', error);
+                    showNotification('Erreur lors de la suppression', 'error');
+                }
+            }
+        }
+
+        // Sales management
+        async function loadSales() {
+            try {
+                const sales = await getAllFromStore('sales');
+                const tbody = document.getElementById('salesTableBody');
+                tbody.innerHTML = '';
+                
+                sales.sort((a, b) => new Date(b.date) - new Date(a.date)).forEach(sale => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b border-brown-100';
+                    row.innerHTML = `
+                        <td class="px-6 py-4">${new Date(sale.date).toLocaleDateString('fr-FR')}</td>
+                        <td class="px-6 py-4">${sale.customerName}</td>
+                        <td class="px-6 py-4">${sale.items.length} produit(s)</td>
+                        <td class="px-6 py-4">${sale.total.toFixed(2)} FCFA</td>
+                        <td class="px-6 py-4">
+                            <button onclick="viewSaleDetails(${sale.id})" class="bg-blue-500 text-white px-2 py-1 rounded mr-2 hover:bg-blue-600">Détails</button>
+                            <button onclick="generateInvoice(${sale.id})" class="bg-green-500 text-white px-2 py-1 rounded hover:bg-green-600">Facture</button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (error) {
+                console.error('Error loading sales:', error);
+            }
+        }
+
+        async function addSale(event) {
+            event.preventDefault();
+            
+            const customerId = parseInt(document.getElementById('saleCustomer').value);
+            const saleItems = [];
+            let total = 0;
+            
+            // Get customer info
+            const customers = await getAllFromStore('customers');
+            const customer = customers.find(c => c.id === customerId);
+            
+            // Get products info
+            const products = await getAllFromStore('products');
+            
+            // Process sale items
+            const itemElements = document.querySelectorAll('.sale-item');
+            for (let itemElement of itemElements) {
+                const productId = parseInt(itemElement.querySelector('[name="product"]').value);
+                const quantity = parseInt(itemElement.querySelector('[name="quantity"]').value);
+                
+                const product = products.find(p => p.id === productId);
+                if (!product) continue;
+                
+                if (product.stock < quantity) {
+                    showNotification(`Stock insuffisant pour ${product.name}`, 'error');
+                    return;
+                }
+                
+                const itemTotal = product.price * quantity;
+                saleItems.push({
+                    productId: productId,
+                    productName: product.name,
+                    quantity: quantity,
+                    price: product.price,
+                    total: itemTotal
+                });
+                
+                total += itemTotal;
+                
+                // Update product stock
+                product.stock -= quantity;
+                await updateInStore('products', product);
+                
+                // Add stock movement
+                await addToStore('stockMovements', {
+                    productId: productId,
+                    productName: product.name,
+                    type: 'out',
+                    quantity: quantity,
+                    reference: `Vente #${Date.now()}`,
+                    date: new Date().toISOString(),
+                    user: currentUser
+                });
+            }
+            
+            if (saleItems.length === 0) {
+                showNotification('Aucun produit sélectionné', 'error');
+                return;
+            }
+            
+            const saleData = {
+                customerId: customerId,
+                customerName: customer.name,
+                items: saleItems,
+                total: total,
+                date: new Date().toISOString(),
+                user: currentUser
+            };
+            
+            try {
+                await addToStore('sales', saleData);
+                closeModal('addSaleModal');
+                document.getElementById('addSaleForm').reset();
+                resetSaleItems();
+                loadSales();
+                loadProducts();
+                updateDashboard();
+                checkStockAlerts();
+                showNotification('Vente enregistrée avec succès!', 'success');
+            } catch (error) {
+                console.error('Error adding sale:', error);
+                showNotification('Erreur lors de l\'enregistrement de la vente', 'error');
+            }
+        }
+
+        // Purchase management
+        async function loadPurchases() {
+            try {
+                const purchases = await getAllFromStore('purchases');
+                const tbody = document.getElementById('purchasesTableBody');
+                tbody.innerHTML = '';
+                
+                purchases.sort((a, b) => new Date(b.date) - new Date(a.date)).forEach(purchase => {
+                    const row = document.createElement('tr');
+                    row.className = 'border-b border-brown-100';
+                    row.innerHTML = `
+                        <td class="px-6 py-4">${new Date(purchase.date).toLocaleDateString('fr-FR')}</td>
+                        <td class="px-6 py-4">${purchase.supplierName}</td>
+                        <td class="px-6 py-4">${purchase.items.length} produit(s)</td>
+                        <td class="px-6 py-4">${purchase.total.toFixed(2)} FCFA</td>
+                        <td class="px-6 py-4">
+                            <button onclick="viewPurchaseDetails(${purchase.id})" class="bg-blue-500 text-white px-2 py-1 rounded hover:bg-blue-600">Détails</button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            } catch (error) {
+                console.error('Error loading purchases:', error);
+            }
+        }
+
+        async function addPurchase(event) {
+            event.preventDefault();
+            
+            const supplierId = parseInt(document.getElementById('purchaseSupplier').value);
+            const purchaseItems = [];
+            let total = 0;
+            
+            // Get supplier info
+            const suppliers = await getAllFromStore('suppliers');
+            const supplier = suppliers.find(s => s.id === supplierId);
+            
+            // Get products info
+            const products = await getAllFromStore('products');
+            
+            // Process purchase items
+            const itemElements = document.querySelectorAll('.purchase-item');
+            for (let itemElement of itemElements) {
+                const productId = parseInt(itemElement.querySelector('[name="product"]').value);
+                const quantity = parseInt(itemElement.querySelector('[name="quantity"]').value);
+                const price = parseFloat(itemElement.querySelector('[name="price"]').value);
+                
+                const product = products.find(p => p.id === productId);
+                if (!product) continue;
+                
+                const itemTotal = price * quantity;
+                purchaseItems.push({
+                    productId: productId,
+                    productName: product.name,
+                    quantity: quantity,
+                    price: price,
+                    total: itemTotal
+                });
+                
+                total += itemTotal;
+                
+                // Update product stock
+                product.stock += quantity;
+                await updateInStore('products', product);
+                
+                // Add stock movement
+                await addToStore('stockMovements', {
+                    productId: productId,
+                    productName: product.name,
+                    type: 'in',
+                    quantity: quantity,
+                    reference: `Achat #${Date.now()}`,
+                    date: new Date().toISOString(),
+                    user: currentUser
+                });
+            }
+            
+            if (purchaseItems.length === 0) {
+                showNotification('Aucun produit sélectionné', 'error');
+                return;
+            }
+            
+            const purchaseData = {
+                supplierId: supplierId,
+                supplierName: supplier.name,
+                items: purchaseItems,
+                total: total,
+                date: new Date().toISOString(),
+                user: currentUser
+            };
+            
+            try {
+                await addToStore('purchases', purchaseData);
+                closeModal('addPurchaseModal');
+                document.getElementById('addPurchaseForm').reset();
+                resetPurchaseItems();
+                loadPurchases();
+                loadProducts();
+                updateDashboard();
+                showNotification('Achat enregistré avec succès!', 'success');
+            } catch (error) {
+                console.error('Error adding purchase:', error);
+                showNotification('Erreur lors de l\'enregistrement de l\'achat', 'error');
+            }
+        }
+
+        // Inventory management
+        async function adjustInventory(event) {
+            event.preventDefault();
+            
+            const productId = parseInt(document.getElementById('inventoryProduct').value);
+            const newStock = parseInt(document.getElementById('newStock').value);
+            const reason = document.getElementById('inventoryReason').value;
+            
+            try {
+                const products = await getAllFromStore('products');
+                const product = products.find(p => p.id === productId);
+                
+                if (!product) {
+                    showNotification('Produit non trouvé', 'error');
+                    return;
+                }
+                
+                const oldStock = product.stock;
+                const difference = newStock - oldStock;
+                
+                product.stock = newStock;
+                await updateInStore('products', product);
+                
+                // Add inventory movement
+                await addToStore('stockMovements', {
+                    productId: productId,
+                    productName: product.name,
+                    type: difference > 0 ? 'in' : 'out',
+                    quantity: Math.abs(difference),
+                    reference: `Inventaire: ${reason}`,
+                    date: new Date().toISOString(),
+                    user: currentUser
+                });
+                
+                closeModal('inventoryModal');
+                document.getElementById('inventoryForm').reset();
+                loadProducts();
+                loadStockMovements();
+                updateDashboard();
+                showNotification('Inventaire ajusté avec succès!', 'success');
+            } catch (error) {
+                console.error('Error adjusting inventory:', error);
+                showNotification('Erreur lors de l\'ajustement', 'error');
+            }
+        }
+
+        // Helper functions
+        async function loadProductsInSelect(selectId) {
+            try {
+                const products = await getAllFromStore('products');
+                const select = document.getElementById(selectId);
+                select.innerHTML = '<option value="">Sélectionner un produit</option>';
+                
+                products.forEach(product => {
+                    const option = document.createElement('option');
+                    option.value = product.id;
+                    option.textContent = `${product.name} (Stock: ${product.stock})`;
+                    select.appendChild(option);
+                });
+                
+                // Update current stock when product is selected for inventory
+                if (selectId === 'inventoryProduct') {
+                    select.addEventListener('change', function() {
+                        const selectedProduct = products.find(p => p.id == this.value);
+                        if (selectedProduct) {
+                            document.getElementById('currentStock').value = selectedProduct.stock;
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading products in select:', error);
+            }
+        }
+
+        async function loadCustomersInSelect(selectId) {
+            try {
+                const customers = await getAllFromStore('customers');
+                const select = document.getElementById(selectId);
+                select.innerHTML = '<option value="">Sélectionner un client</option>';
+                
+                customers.forEach(customer => {
+                    const option = document.createElement('option');
+                    option.value = customer.id;
+                    option.textContent = customer.name;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading customers in select:', error);
+            }
+        }
+
+        async function loadSuppliersInSelect(selectId) {
+            try {
+                const suppliers = await getAllFromStore('suppliers');
+                const select = document.getElementById(selectId);
+                select.innerHTML = '<option value="">Sélectionner un fournisseur</option>';
+                
+                suppliers.forEach(supplier => {
+                    const option = document.createElement('option');
+                    option.value = supplier.id;
+                    option.textContent = supplier.name;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Error loading suppliers in select:', error);
+            }
+        }
+
+        async function loadProductsInSaleItems() {
+            try {
+                const products = await getAllFromStore('products');
+                const selects = document.querySelectorAll('.sale-item select[name="product"]');
+                
+                selects.forEach(select => {
+                    select.innerHTML = '<option value="">Produit</option>';
+                    products.forEach(product => {
+                        const option = document.createElement('option');
+                        option.value = product.id;
+                        option.textContent = `${product.name} (${product.price} FCFA)`;
+                        select.appendChild(option);
+                    });
+                });
+            } catch (error) {
+                console.error('Error loading products in sale items:', error);
+            }
+        }
+
+        async function loadProductsInPurchaseItems() {
+            try {
+                const products = await getAllFromStore('products');
+                const selects = document.querySelectorAll('.purchase-item select[name="product"]');
+                
+                selects.forEach(select => {
+                    select.innerHTML = '<option value="">Produit</option>';
+                    products.forEach(product => {
+                        const option = document.createElement('option');
+                        option.value = product.id;
+                        option.textContent = product.name;
+                        select.appendChild(option);
+                    });
+                });
+            } catch (error) {
+                console.error('Error loading products in purchase items:', error);
+            }
+        }
+
+        function addSaleItem() {
+            const container = document.getElementById('saleItems');
+            const newItem = document.createElement('div');
+            newItem.className = 'sale-item flex space-x-2';
+            newItem.innerHTML = `
+                <select class="flex-1 px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500" name="product" required>
+                    <option value="">Produit</option>
+                </select>
+                <input type="number" name="quantity" placeholder="Qté" min="1" required class="w-20 px-2 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                <button type="button" onclick="removeSaleItem(this)" class="bg-red-500 text-white px-2 py-2 rounded-lg hover:bg-red-600">×</button>
+            `;
+            container.appendChild(newItem);
+            loadProductsInSaleItems();
+        }
+
+        function removeSaleItem(button) {
+            button.parentElement.remove();
+        }
+
+        function resetSaleItems() {
+            const container = document.getElementById('saleItems');
+            container.innerHTML = `
+                <div class="sale-item flex space-x-2">
+                    <select class="flex-1 px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500" name="product" required>
+                        <option value="">Produit</option>
+                    </select>
+                    <input type="number" name="quantity" placeholder="Qté" min="1" required class="w-20 px-2 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                    <button type="button" onclick="removeSaleItem(this)" class="bg-red-500 text-white px-2 py-2 rounded-lg hover:bg-red-600">×</button>
+                </div>
+            `;
+        }
+
+        function addPurchaseItem() {
+            const container = document.getElementById('purchaseItems');
+            const newItem = document.createElement('div');
+            newItem.className = 'purchase-item flex space-x-2';
+            newItem.innerHTML = `
+                <select class="flex-1 px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500" name="product" required>
+                    <option value="">Produit</option>
+                </select>
+                <input type="number" name="quantity" placeholder="Qté" min="1" required class="w-20 px-2 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                <input type="number" name="price" placeholder="Prix" step="0.01" required class="w-24 px-2 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                <button type="button" onclick="removePurchaseItem(this)" class="bg-red-500 text-white px-2 py-2 rounded-lg hover:bg-red-600">×</button>
+            `;
+            container.appendChild(newItem);
+            loadProductsInPurchaseItems();
+        }
+
+        function removePurchaseItem(button) {
+            button.parentElement.remove();
+        }
+
+        function resetPurchaseItems() {
+            const container = document.getElementById('purchaseItems');
+            container.innerHTML = `
+                <div class="purchase-item flex space-x-2">
+                    <select class="flex-1 px-4 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500" name="product" required>
+                        <option value="">Produit</option>
+                    </select>
+                    <input type="number" name="quantity" placeholder="Qté" min="1" required class="w-20 px-2 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                    <input type="number" name="price" placeholder="Prix" step="0.01" required class="w-24 px-2 py-2 border border-brown-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brown-500">
+                    <button type="button" onclick="removePurchaseItem(this)" class="bg-red-500 text-white px-2 py-2 rounded-lg hover:bg-red-600">×</button>
+                </div>
+            `;
+        }
+
+        // Dashboard functions
+        async function updateDashboard() {
+            try {
+                const [products, sales, stockMovements] = await Promise.all([
+                    getAllFromStore('products'),
+                    getAllFromStore('sales'),
+                    getAllFromStore('stockMovements')
+                ]);
+                
+                // Update stats
+                document.getElementById('totalProducts').textContent = products.length;
+                
+                const stockValue = products.reduce((sum, product) => sum + (product.stock * product.price), 0);
+                document.getElementById('stockValue').textContent = stockValue.toFixed(2) + ' FCFA';
+                
+                const today = new Date().toDateString();
+                const todaySales = sales.filter(sale => new Date(sale.date).toDateString() === today);
+                const todaySalesTotal = todaySales.reduce((sum, sale) => sum + sale.total, 0);
+                document.getElementById('todaySales').textContent = todaySalesTotal.toFixed(2) + ' FCFA';
+                
+                const lowStockProducts = products.filter(product => product.stock < 10);
+                document.getElementById('stockAlerts').textContent = lowStockProducts.length;
+                
+                // Update charts
+                updateCharts(sales, products);
+                
+            } catch (error) {
+                console.error('Error updating dashboard:', error);
+            }
+        }
+
+        function updateCharts(sales, products) {
+            // Sales chart
+            const last7Days = [];
+            const salesData = [];
+            
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                const dateString = date.toDateString();
+                last7Days.push(date.toLocaleDateString('fr-FR', { weekday: 'short' }));
+                
+                const daySales = sales.filter(sale => new Date(sale.date).toDateString() === dateString);
+                const dayTotal = daySales.reduce((sum, sale) => sum + sale.total, 0);
+                salesData.push(dayTotal);
+            }
+            
+            if (salesChart) {
+                salesChart.destroy();
+            }
+            
+            const salesCtx = document.getElementById('salesChart').getContext('2d');
+            salesChart = new Chart(salesCtx, {
+                type: 'line',
+                data: {
+                    labels: last7Days,
+                    datasets: [{
+                        label: 'Ventes (FCFA)',
+                        data: salesData,
+                        borderColor: '#bfa094',
+                        backgroundColor: 'rgba(191, 160, 148, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+            
+            // Top products chart
+            const productSales = {};
+            sales.forEach(sale => {
+                sale.items.forEach(item => {
+                    if (productSales[item.productName]) {
+                        productSales[item.productName] += item.quantity;
+                    } else {
+                        productSales[item.productName] = item.quantity;
+                    }
+                });
+            });
+            
+            const sortedProducts = Object.entries(productSales)
+                .sort(([,a], [,b]) => b - a)
+                .slice(0, 5);
+            
+            if (productsChart) {
+                productsChart.destroy();
+            }
+            
+            const productsCtx = document.getElementById('productsChart').getContext('2d');
+            productsChart = new Chart(productsCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: sortedProducts.map(([name]) => name),
+                    datasets: [{
+                        data: sortedProducts.map(([, quantity]) => quantity),
+                        backgroundColor: [
+                            '#bfa094',
+                            '#a18072',
+                            '#977669',
+                            '#846358',
+                            '#43302b'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true
+                }
+            });
+        }
+
+        // Reports and export functions
+        async function generateReport() {
+            const startDate = document.getElementById('reportStartDate').value;
+            const endDate = document.getElementById('reportEndDate').value;
+            
+            if (!startDate || !endDate) {
+                showNotification('Veuillez sélectionner une période', 'error');
+                return;
+            }
+            
+            try {
+                const [sales, purchases, products, stockMovements] = await Promise.all([
+                    getAllFromStore('sales'),
+                    getAllFromStore('purchases'),
+                    getAllFromStore('products'),
+                    getAllFromStore('stockMovements')
+                ]);
+                
+                const start = new Date(startDate);
+                const end = new Date(endDate);
+                end.setHours(23, 59, 59, 999);
+                
+                const periodSales = sales.filter(sale => {
+                    const saleDate = new Date(sale.date);
+                    return saleDate >= start && saleDate <= end;
+                });
+                
+                const periodPurchases = purchases.filter(purchase => {
+                    const purchaseDate = new Date(purchase.date);
+                    return purchaseDate >= start && purchaseDate <= end;
+                });
+                
+                const totalSales = periodSales.reduce((sum, sale) => sum + sale.total, 0);
+                const totalPurchases = periodPurchases.reduce((sum, purchase) => sum + purchase.total, 0);
+                const profit = totalSales - totalPurchases;
+                
+                const reportHtml = `
+                    <div class="space-y-4">
+                        <h4 class="text-lg font-semibold text-brown-800">Rapport du ${new Date(startDate).toLocaleDateString('fr-FR')} au ${new Date(endDate).toLocaleDateString('fr-FR')}</h4>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div class="bg-green-50 p-4 rounded-lg border border-green-200">
+                                <h5 class="font-semibold text-green-800">Ventes</h5>
+                                <p class="text-2xl font-bold text-green-600">${totalSales.toFixed(2)} FCFA</p>
+                                <p class="text-sm text-green-700">${periodSales.length} transaction(s)</p>
+                            </div>
+                            
+                            <div class="bg-red-50 p-4 rounded-lg border border-red-200">
+                                <h5 class="font-semibold text-red-800">Achats</h5>
+                                <p class="text-2xl font-bold text-red-600">${totalPurchases.toFixed(2)} FCFA</p>
+                                <p class="text-sm text-red-700">${periodPurchases.length} transaction(s)</p>
+                            </div>
+                            
+                            <div class="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                                <h5 class="font-semibold text-blue-800">Bénéfice</h5>
+                                <p class="text-2xl font-bold ${profit >= 0 ? 'text-blue-600' : 'text-red-600'}">${profit.toFixed(2)} FCFA</p>
+                                <p class="text-sm text-blue-700">Marge: ${totalSales > 0 ? ((profit / totalSales) * 100).toFixed(1) : 0}%</p>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-brown-50 p-4 rounded-lg border border-brown-200">
+                            <h5 class="font-semibold text-brown-800 mb-2">Produits les plus vendus</h5>
+                            <div class="space-y-1">
+                                ${getTopSellingProducts(periodSales).map(product => 
+                                    `<div class="flex justify-between">
+                                        <span>${product.name}</span>
+                                        <span class="font-semibold">${product.quantity} unités</span>
+                                    </div>`
+                                ).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                document.getElementById('reportResults').innerHTML = reportHtml;
+                
+            } catch (error) {
+                console.error('Error generating report:', error);
+                showNotification('Erreur lors de la génération du rapport', 'error');
+            }
+        }
+
+        function getTopSellingProducts(sales) {
+            const productSales = {};
+            
+            sales.forEach(sale => {
+                sale.items.forEach(item => {
+                    if (productSales[item.productName]) {
+                        productSales[item.productName] += item.quantity;
+                    } else {
+                        productSales[item.productName] = item.quantity;
+                    }
+                });
+            });
+            
+            return Object.entries(productSales)
+                .map(([name, quantity]) => ({ name, quantity }))
+                .sort((a, b) => b.quantity - a.quantity)
+                .slice(0, 5);
+        }
+
+        async function exportToPDF() {
+            try {
+                const startDate = document.getElementById('reportStartDate').value;
+                const endDate = document.getElementById('reportEndDate').value;
+                
+                if (!startDate || !endDate) {
+                    showNotification('Veuillez d\'abord générer un rapport', 'error');
+                    return;
+                }
+                
+                const [sales, purchases, products] = await Promise.all([
+                    getAllFromStore('sales'),
+                    getAllFromStore('purchases'),
+                    getAllFromStore('products')
+                ]);
+                
+                const start = new Date(startDate);
+                const end = new Date(endDate);
+                end.setHours(23, 59, 59, 999);
+                
+                const periodSales = sales.filter(sale => {
+                    const saleDate = new Date(sale.date);
+                    return saleDate >= start && saleDate <= end;
+                });
+                
+                const periodPurchases = purchases.filter(purchase => {
+                    const purchaseDate = new Date(purchase.date);
+                    return purchaseDate >= start && purchaseDate <= end;
+                });
+                
+                const totalSales = periodSales.reduce((sum, sale) => sum + sale.total, 0);
+                const totalPurchases = periodPurchases.reduce((sum, purchase) => sum + purchase.total, 0);
+                const profit = totalSales - totalPurchases;
+                
+                // Create PDF content
+                const pdfContent = `
+                    <div style="font-family: Arial, sans-serif; padding: 20px; max-width: 800px;">
+                        <div style="text-align: center; margin-bottom: 30px;">
+                            <h1 style="color: #8B4513; margin-bottom: 10px;">StockPro</h1>
+                            <h2 style="color: #666;">Rapport de Gestion</h2>
+                            <p style="color: #888;">Période: ${start.toLocaleDateString('fr-FR')} - ${end.toLocaleDateString('fr-FR')}</p>
+                        </div>
+                        
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 30px;">
+                            <div style="background: #f0f8ff; padding: 15px; border-radius: 8px; text-align: center;">
+                                <h3 style="color: #2e8b57; margin: 0;">Ventes</h3>
+                                <p style="font-size: 24px; font-weight: bold; color: #2e8b57; margin: 10px 0;">${totalSales.toFixed(2)} FCFA</p>
+                                <p style="color: #666; margin: 0;">${periodSales.length} transaction(s)</p>
+                            </div>
+                            
+                            <div style="background: #fff0f0; padding: 15px; border-radius: 8px; text-align: center;">
+                                <h3 style="color: #dc143c; margin: 0;">Achats</h3>
+                                <p style="font-size: 24px; font-weight: bold; color: #dc143c; margin: 10px 0;">${totalPurchases.toFixed(2)} FCFA</p>
+                                <p style="color: #666; margin: 0;">${periodPurchases.length} transaction(s)</p>
+                            </div>
+                            
+                            <div style="background: #f0f0ff; padding: 15px; border-radius: 8px; text-align: center;">
+                                <h3 style="color: #4169e1; margin: 0;">Bénéfice</h3>
+                                <p style="font-size: 24px; font-weight: bold; color: ${profit >= 0 ? '#4169e1' : '#dc143c'}; margin: 10px 0;">${profit.toFixed(2)} FCFA</p>
+                                <p style="color: #666; margin: 0;">Marge: ${totalSales > 0 ? ((profit / totalSales) * 100).toFixed(1) : 0}%</p>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-bottom: 30px;">
+                            <h3 style="color: #8B4513;">Détail des Ventes</h3>
+                            <table style="width: 100%; border-collapse: collapse; margin-top: 10px;">
+                                <thead>
+                                    <tr style="background: #f5f5f5;">
+                                        <th style="border: 1px solid #ddd; padding: 8px; text-align: left;">Date</th>
+                                        <th style="border: 1px solid #ddd; padding: 8px; text-align: left;">Client</th>
+                                        <th style="border: 1px solid #ddd; padding: 8px; text-align: right;">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${periodSales.map(sale => `
+                                        <tr>
+                                            <td style="border: 1px solid #ddd; padding: 8px;">${new Date(sale.date).toLocaleDateString('fr-FR')}</td>
+                                            <td style="border: 1px solid #ddd; padding: 8px;">${sale.customerName}</td>
+                                            <td style="border: 1px solid #ddd; padding: 8px; text-align: right;">${sale.total.toFixed(2)} FCFA</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div style="margin-bottom: 30px;">
+                            <h3 style="color: #8B4513;">Produits les Plus Vendus</h3>
+                            <table style="width: 100%; border-collapse: collapse; margin-top: 10px;">
+                                <thead>
+                                    <tr style="background: #f5f5f5;">
+                                        <th style="border: 1px solid #ddd; padding: 8px; text-align: left;">Produit</th>
+                                        <th style="border: 1px solid #ddd; padding: 8px; text-align: right;">Quantité Vendue</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${getTopSellingProducts(periodSales).map(product => `
+                                        <tr>
+                                            <td style="border: 1px solid #ddd; padding: 8px;">${product.name}</td>
+                                            <td style="border: 1px solid #ddd; padding: 8px; text-align: right;">${product.quantity}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div style="text-align: center; margin-top: 40px; color: #888; font-size: 12px;">
+                            <p>Rapport généré le ${new Date().toLocaleDateString('fr-FR')} à ${new Date().toLocaleTimeString('fr-FR')}</p>
+                            <p>StockPro - Système de Gestion de Stock</p>
+                        </div>
+                    </div>
+                `;
+                
+                // Create and download PDF
+                const printWindow = window.open('', '_blank');
+                printWindow.document.write(`
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <title>Rapport StockPro</title>
+                        <style>
+                            @media print {
+                                body { margin: 0; }
+                                .no-print { display: none; }
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        ${pdfContent}
+                        <div class="no-print" style="text-align: center; margin: 20px;">
+                            <button onclick="window.print()" style="background: #8B4513; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer;">Imprimer / Sauvegarder PDF</button>
+                            <button onclick="window.close()" style="background: #666; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; margin-left: 10px;">Fermer</button>
+                        </div>
+                    </body>
+                    </html>
+                `);
+                printWindow.document.close();
+                
+                showNotification('PDF généré avec succès!', 'success');
+                
+            } catch (error) {
+                console.error('Error exporting PDF:', error);
+                showNotification('Erreur lors de l\'export PDF', 'error');
+            }
+        }
+
+        async function exportToExcel() {
+            try {
+                const startDate = document.getElementById('reportStartDate').value;
+                const endDate = document.getElementById('reportEndDate').value;
+                
+                if (!startDate || !endDate) {
+                    showNotification('Veuillez d\'abord générer un rapport', 'error');
+                    return;
+                }
+                
+                const [sales, purchases, products, customers, suppliers] = await Promise.all([
+                    getAllFromStore('sales'),
+                    getAllFromStore('purchases'),
+                    getAllFromStore('products'),
+                    getAllFromStore('customers'),
+                    getAllFromStore('suppliers')
+                ]);
+                
+                const start = new Date(startDate);
+                const end = new Date(endDate);
+                end.setHours(23, 59, 59, 999);
+                
+                const periodSales = sales.filter(sale => {
+                    const saleDate = new Date(sale.date);
+                    return saleDate >= start && saleDate <= end;
+                });
+                
+                const periodPurchases = purchases.filter(purchase => {
+                    const purchaseDate = new Date(purchase.date);
+                    return purchaseDate >= start && purchaseDate <= end;
+                });
+                
+                // Create CSV content
+                let csvContent = "data:text/csv;charset=utf-8,";
+                
+                // Summary
+                csvContent += "RAPPORT STOCKPRO\n";
+                csvContent += `Période,${start.toLocaleDateString('fr-FR')},${end.toLocaleDateString('fr-FR')}\n\n`;
+                
+                // Sales summary
+                csvContent += "RÉSUMÉ\n";
+                csvContent += "Type,Nombre,Total (FCFA)\n";
+                csvContent += `Ventes,${periodSales.length},${periodSales.reduce((sum, sale) => sum + sale.total, 0).toFixed(2)}\n`;
+                csvContent += `Achats,${periodPurchases.length},${periodPurchases.reduce((sum, purchase) => sum + purchase.total, 0).toFixed(2)}\n\n`;
+                
+                // Sales details
+                csvContent += "DÉTAIL DES VENTES\n";
+                csvContent += "Date,Client,Produits,Total (FCFA)\n";
+                periodSales.forEach(sale => {
+                    const productsStr = sale.items.map(item => `${item.productName} (${item.quantity})`).join('; ');
+                    csvContent += `${new Date(sale.date).toLocaleDateString('fr-FR')},${sale.customerName},"${productsStr}",${sale.total.toFixed(2)}\n`;
+                });
+                
+                csvContent += "\n";
+                
+                // Purchase details
+                csvContent += "DÉTAIL DES ACHATS\n";
+                csvContent += "Date,Fournisseur,Produits,Total (FCFA)\n";
+                periodPurchases.forEach(purchase => {
+                    const productsStr = purchase.items.map(item => `${item.productName} (${item.quantity})`).join('; ');
+                    csvContent += `${new Date(purchase.date).toLocaleDateString('fr-FR')},${purchase.supplierName},"${productsStr}",${purchase.total.toFixed(2)}\n`;
+                });
+                
+                csvContent += "\n";
+                
+                // Current stock
+                csvContent += "STOCK ACTUEL\n";
+                csvContent += "Code,Nom,Catégorie,Prix (FCFA),Stock,Unité\n";
+                products.forEach(product => {
+                    csvContent += `${product.code},${product.name},${product.category},${product.price},${product.stock},${product.unit}\n`;
+                });
+                
+                csvContent += "\n";
+                
+                // Top selling products
+                csvContent += "PRODUITS LES PLUS VENDUS\n";
+                csvContent += "Produit,Quantité Vendue\n";
+                getTopSellingProducts(periodSales).forEach(product => {
+                    csvContent += `${product.name},${product.quantity}\n`;
+                });
+                
+                // Create and download file
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement("a");
+                link.setAttribute("href", encodedUri);
+                link.setAttribute("download", `rapport_stockpro_${start.toISOString().split('T')[0]}_${end.toISOString().split('T')[0]}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                showNotification('Export Excel généré avec succès!', 'success');
+                
+            } catch (error) {
+                console.error('Error exporting Excel:', error);
+                showNotification('Erreur lors de l\'export Excel', 'error');
+            }
+        }
+
+        // Settings functions
+        function saveNotificationSettings() {
+            const alertsEnabled = document.getElementById('stockAlertsEnabled').checked;
+            const threshold = parseInt(document.getElementById('stockThreshold').value);
+            
+            localStorage.setItem('stockAlertsEnabled', alertsEnabled);
+            localStorage.setItem('stockThreshold', threshold);
+            
+            showNotification('Paramètres sauvegardés!', 'success');
+        }
+
+        function backupData() {
+            showNotification('Sauvegarde en cours...', 'info');
+            // Implementation would export all data to a file
+        }
+
+        function importData() {
+            showNotification('Import de données en cours de développement', 'info');
+        }
+
+        async function clearAllData() {
+            if (confirm('Êtes-vous sûr de vouloir effacer toutes les données? Cette action est irréversible.')) {
+                if (confirm('Dernière confirmation: toutes les données seront perdues!')) {
+                    const stores = ['products', 'suppliers', 'customers', 'sales', 'purchases', 'stockMovements'];
+                    
+                    try {
+                        for (const storeName of stores) {
+                            const transaction = db.transaction([storeName], 'readwrite');
+                            const store = transaction.objectStore(storeName);
+                            await new Promise((resolve, reject) => {
+                                const clearRequest = store.clear();
+                                clearRequest.onsuccess = () => resolve();
+                                clearRequest.onerror = () => reject(clearRequest.error);
+                            });
+                        }
+                        
+                        showNotification('Toutes les données ont été effacées', 'success');
+                        loadAllData();
+                    } catch (error) {
+                        console.error('Error clearing data:', error);
+                        showNotification('Erreur lors de l\'effacement des données', 'error');
+                    }
+                }
+            }
+        }
+
+        // Utility functions
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 ${
+                type === 'success' ? 'bg-green-500 text-white' :
+                type === 'error' ? 'bg-red-500 text-white' :
+                type === 'warning' ? 'bg-yellow-500 text-white' :
+                'bg-blue-500 text-white'
+            }`;
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        async function checkStockAlerts() {
+            const alertsEnabled = localStorage.getItem('stockAlertsEnabled') !== 'false';
+            const threshold = parseInt(localStorage.getItem('stockThreshold') || '10');
+            
+            if (!alertsEnabled) return;
+            
+            try {
+                const products = await getAllFromStore('products');
+                const lowStockProducts = products.filter(product => product.stock <= threshold);
+                
+                if (lowStockProducts.length > 0) {
+                    const message = `Alerte stock: ${lowStockProducts.length} produit(s) en stock bas`;
+                    showNotification(message, 'warning');
+                    
+                    // Send push notification if online
+                    if (navigator.onLine && 'Notification' in window) {
+                        if (Notification.permission === 'granted') {
+                            new Notification('StockPro - Alerte Stock', {
+                                body: message,
+                                icon: '/favicon.ico'
+                            });
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('Error checking stock alerts:', error);
+            }
+        }
+
+        // Login functions
+        function login(event) {
+            event.preventDefault();
+            
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            if (username === user.username && password === user.password) {
+                currentUser = user.name;
+                isLoggedIn = true;
+                
+                // Update UI
+                document.getElementById('currentUser').textContent = currentUser;
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('mainApp').classList.remove('hidden');
+                
+                // Clear login form
+                document.getElementById('loginForm').reset();
+                
+                showNotification(`Bienvenue ${currentUser}!`, 'success');
+                
+                // Initialize app
+                initDB();
+                
+            } else {
+                showNotification('Nom d\'utilisateur ou mot de passe incorrect', 'error');
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            isLoggedIn = false;
+            
+            // Show login screen
+            document.getElementById('mainApp').classList.add('hidden');
+            document.getElementById('loginScreen').classList.remove('hidden');
+            
+            showNotification('Déconnexion réussie', 'success');
+        }
+
+        // Connection status
+        function updateConnectionStatus() {
+            const status = document.getElementById('connectionStatus');
+            if (navigator.onLine) {
+                status.innerHTML = '🟢 En ligne';
+                status.className = 'text-sm text-green-600';
+            } else {
+                status.innerHTML = '🔴 Hors ligne';
+                status.className = 'text-sm text-red-600';
+            }
+        }
+
+        // Load all data
+        async function loadAllData() {
+            updateDashboard();
+            loadProducts();
+            loadSuppliers();
+            loadCustomers();
+            loadSales();
+            loadPurchases();
+            loadStockMovements();
+            checkStockAlerts();
+        }
+
+        // Event listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            updateConnectionStatus();
+            
+            // Ensure user must login first
+            document.getElementById('mainApp').classList.add('hidden');
+            document.getElementById('loginScreen').classList.remove('hidden');
+            
+            // Add login form listener
+            document.getElementById('loginForm').addEventListener('submit', login);
+            
+            // Request notification permission
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+            
+            // Connection status listeners
+            window.addEventListener('online', updateConnectionStatus);
+            window.addEventListener('offline', updateConnectionStatus);
+            
+            // Form event listeners
+            document.getElementById('addProductForm').addEventListener('submit', addProduct);
+            document.getElementById('addSupplierForm').addEventListener('submit', addSupplier);
+            document.getElementById('addCustomerForm').addEventListener('submit', addCustomer);
+            document.getElementById('stockMovementForm').addEventListener('submit', addStockMovement);
+            document.getElementById('addSaleForm').addEventListener('submit', addSale);
+            document.getElementById('addPurchaseForm').addEventListener('submit', addPurchase);
+            document.getElementById('inventoryForm').addEventListener('submit', adjustInventory);
+            
+            // Search functionality
+            document.getElementById('productSearch').addEventListener('input', filterProducts);
+            
+            // Set default dates for reports
+            const today = new Date();
+            const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+            document.getElementById('reportStartDate').value = weekAgo.toISOString().split('T')[0];
+            document.getElementById('reportEndDate').value = today.toISOString().split('T')[0];
+            
+            // Load settings
+            const alertsEnabled = localStorage.getItem('stockAlertsEnabled');
+            const threshold = localStorage.getItem('stockThreshold');
+            
+            if (alertsEnabled !== null) {
+                document.getElementById('stockAlertsEnabled').checked = alertsEnabled === 'true';
+            }
+            if (threshold) {
+                document.getElementById('stockThreshold').value = threshold;
+            }
+        });
+
+        // Periodic stock alerts check
+        setInterval(checkStockAlerts, 300000); // Check every 5 minutes
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'98140e6be3edd1c0',t:'MTc1ODIzMjE5OS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
